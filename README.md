@@ -1,49 +1,33 @@
-# family-template
+# jal-jeevan
 
-Start a new scraping family for the s1d-labs pool. A family is one kind of site (or one platform many sites share); the pool runs
-its code on members' GitHub Actions minutes. This template is a complete, working family for
-[books.toscrape.com](https://books.toscrape.com) (a public site made for scraping practice): copy it, then change it.
+Scraper family for the public reports of the Jal Jeevan Mission (JJM) on ejalshakti.gov.in. It runs on the s1d-labs scrape pool.
 
-## Make your family
+## Projects
 
-1. Ask the hub owner to **add the family** on [scrape.s1d.me/runners](https://scrape.s1d.me/runners) (name, what it scrapes, owner).
-   The hub creates `s1d-labs/<family>` from this template, names the family in `scrape.json`, and makes the owner admin
-   (with the GitHub account they added on home.s1d.me).
-2. Clone it: `gh repo clone s1d-labs/<family>`.
-3. In your repo:
-   - `scrape.json`: set `"family"` to the family name; list your tasks (one command each) and setup steps.
-   - `family.py`: your projects (one queue of work per site), their target hosts, the env your command needs, the queue items,
-     and the health checks.
-   - `crawl.py` (or whatever your tasks run): the scraper.
-   - `README.md`: replace this text with your family's own: what it scrapes, its projects and tasks, and how to run the check.
-     Delete `crawl.py`, `tests/pages/catalogue-page-1.html` and the example test when your own task replaces them.
-4. **Check it**: `scrape-check` in the repo (needs `pip install "scrape-hub-client @ git+https://github.com/s1d-labs/runner@sdk-stable#subdirectory=sdk"`).
-   It runs your setup and task against a local stand-in hub on 3 real items and says what works. The **check** workflow runs it
-   (and `tests/`) on every push.
-5. Run the **setup** workflow (Actions → setup → Run workflow). It registers the projects, puts them in the pool and registers
-   the health checks.
-6. The hub starts runs in members' accounts when the pool is on and there is work. Watch it on scrape.s1d.me.
+| Project | Task | Queue item | Record |
+|---|---|---|---|
+| `jal-jeevan-villages` | `villages.py` | one state (34) | one village: district, block, panchayat, village id, households, households with a tap connection |
+| `jal-jeevan-districts` | `districts.py` | one state (34) | one district: panchayats, villages, habitations, households, house connections, and the implementing agencies of the state |
 
-## What your code gets
+## Sources
 
-The pool worker ([s1d-labs/runner](https://github.com/s1d-labs/runner)) checks out this repo at `main`, runs the `setup` steps from
-`scrape.json`, and for each assignment runs the task's command here with:
+- Villages: report "State wise PWS and FHTC Coverage" (`JJM/JJMReports/Physical/Rpt_JJM_VillageWisePWSReport.aspx`).
+  The task opens the district page of the state, then the list of all villages of each district.
+- Districts: report "Agency wise House Connection Details" (`JJM/JJMReports/BasicInformation/rpt_Agencywisehouseconnectiondetails.aspx`).
+  The task selects the state, reads the names of its agencies, and reads the district rows for all agencies.
 
-| Variable | What |
-|---|---|
-| `SCRAPE_POOL_PROJECT` | the project to work on |
-| `SCRAPE_JOB_INDEX`, `SCRAPE_TOTAL_JOBS` | this worker's slice |
-| `SCRAPE_MAX_HOURS` | how long the command may run |
-| `SCRAPE_HUB_URL` | the hub |
-| your project's `env` | e.g. `SITE` |
+## Limits
 
-Use `scrape_hub_client` (`HubClient`) to claim queue items, store records, upload files and report counters. Exit when there is
-nothing left; the worker then asks the hub for the next assignment.
+- The site answers only from India. The projects use the Indian proxies of the hub (`proxy="IN"`).
+- The agency filter of the report has no effect. Each agency gives the total of the state (checked on Tamil Nadu, 2026-12-12).
+  The data has no figures for each agency.
+- The agency report gives a server error below the district level.
+- The public reports do not give a list of schemes. The scheme drill-down does not work, and the scheme profiles need a login.
+- The agency report is slow. One request can take 1 to 3 minutes.
 
-## Rules (the full contract is in CLAUDE.md, written for people and for Claude Code)
+## Run
 
-- **Be polite.** Use `hub.settings["threads"]` and `delay_ms`, idle while `hub.settings["paused"]`, and report `n_http` and
-  `t_http_s` for every request and `http_<code>` / `http_error` for failures: the hub throttles you from these.
-- **Files go through the hub** (`hub.upload_many`): it signs each upload into the family's bucket (500 GB per member) and stops at
-  the cap. Never put storage keys in this repo.
-- **Public data only**; read the site's terms first. See the team docs on home.s1d.me (Scraping rules).
+- Install: `pip install -r requirements.txt "scrape-hub-client @ git+https://github.com/s1d-labs/runner@sdk-stable#subdirectory=sdk"`.
+- Test the parsers: `python -m pytest tests`.
+- Run one state without the hub: `python villages.py --local 3SF6adRVTpM%3d` or `python districts.py --local 1`.
+- Check against a local stand-in hub: `scrape-check --items 2`.

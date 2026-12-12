@@ -1,8 +1,9 @@
 {
-  "family": "example",
-  "about": "Example family: books.toscrape.com (a public site made for scraping practice). Copy this repo and change it.",
+  "family": "jal-jeevan",
+  "about": "Jal Jeevan Mission public reports (ejalshakti.gov.in): villages with households and tap connections, and house connections by district with the agencies of each state.",
   "setup": ["pip install -r requirements.txt"],
   "tasks": {
-    "crawl": ["python", "crawl.py"]
+    "villages": ["python", "villages.py"],
+    "districts": ["python", "districts.py"]
   }
 }
